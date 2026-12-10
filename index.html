@@ -314,7 +314,6 @@ function renderTop10(){
       var rent = govMetric(c,'rent'), y = govMetric(c,'yield');
       return '<div class="cssbar"><div class="row"><span>'+GOV_NAMES[c]+' — rent KD '+fmt(rent)+'</span><b>'+y.toFixed(2)+'% yield</b></div>' +
         '<div class="track"><div class="fill" style="width:'+Math.round(y/7.0*100)+'%;background:'+GOV_COLORS[c]+'"></div></div></div>';    }).join('');
-  }).join('');
     html += '<p style="font-size:13px;color:var(--mut);margin-top:10px">Capital charges the most (KD 325). Ahmadi charges the least (KD 255) and returns the most (6.96%) — price, not rent, drives return.</p>';
   }
   document.getElementById('yield-compare').innerHTML = html;
