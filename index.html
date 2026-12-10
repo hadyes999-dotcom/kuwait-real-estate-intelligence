@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Real Estate Intelligence — Kuwait's Residential Rental Market</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  --navy:#070D1F; --panel:#0F1934; --panel2:#131F42; --line:#3A4A78;
+  --cobalt:#2E6BFF; --ultra:#7C3AED; --ameth:#A855F7; --cyan:#22D3EE;
+  --turq:#14B8A6; --mag:#EC4899; --champ:#E8C97A; --plat:#E5E7EB; --mut:#94A3B8;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--navy);color:var(--plat);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.5}
+.wrap{max-width:1240px;margin:0 auto;padding:28px 20px 40px}
+.topbar{height:6px;background:linear-gradient(90deg,var(--cobalt),var(--ultra),var(--mag),var(--turq),var(--champ))}
+header{padding:26px 4px 8px}
+.eyebrow{color:var(--champ);letter-spacing:.22em;font-size:12px;font-weight:700}
+h1{font-size:clamp(30px,5vw,52px);line-height:1.05;margin:8px 0 6px;letter-spacing:-.01em}
+h1 span{color:var(--champ)}
+.sub{color:var(--mut);font-size:clamp(15px,2vw,19px)}
+.author{margin-top:10px;color:var(--mut);font-size:14px}
+.author b{color:var(--plat)}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin:22px 0}
+.kpi{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-top:3px solid var(--cobalt);border-radius:12px;padding:16px 18px}
+.kpi:nth-child(2){border-top-color:var(--turq)} .kpi:nth-child(3){border-top-color:var(--ameth)}
+.kpi:nth-child(4){border-top-color:var(--champ)} .kpi:nth-child(5){border-top-color:var(--mag)}
+.kpi .lbl{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
+.kpi .val{font-size:clamp(22px,2.6vw,32px);font-weight:800;margin-top:4px}
+.kpi .note{font-size:12px;color:var(--mut);margin-top:2px}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0 18px}
+.controls .grp{display:flex;flex-wrap:wrap;gap:8px}
+.controls .cap{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);margin-right:2px}
+button.chip{background:var(--panel);color:var(--plat);border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:14px;cursor:pointer}
+button.chip:hover{border-color:var(--cobalt)}
+button.chip.active{background:var(--cobalt);border-color:var(--cobalt);color:#fff;font-weight:700}
+button.chip.mactive{background:var(--ultra);border-color:var(--ultra);color:#fff;font-weight:700}
+.grid{display:grid;grid-template-columns:1.25fr 1fr;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.card h2{font-size:18px;margin-bottom:2px}
+.card .hint{font-size:13px;color:var(--mut);margin-bottom:14px}
+canvas{width:100%!important;max-height:300px}
+.fallback-note{color:var(--champ);font-size:13px;margin-top:8px}
+.cssbar{margin:8px 0}
+.cssbar .row{display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px}
+.cssbar .track{height:14px;background:#1B2A52;border-radius:7px;overflow:hidden}
+.cssbar .fill{height:100%;border-radius:7px}
+.top10 .row{display:grid;grid-template-columns:1fr auto;gap:8px;font-size:14px;margin:9px 0 2px}
+.top10 .track{height:12px;background:#1B2A52;border-radius:6px;overflow:hidden;margin-bottom:10px}
+.top10 .fill{height:100%;background:linear-gradient(90deg,var(--cobalt),var(--mag));border-radius:6px}
+.top10 .fill.alt{background:linear-gradient(90deg,var(--turq),var(--cyan))}
+.findings{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:16px 0}
+.find{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:12px;padding:16px}
+.find .big{font-size:24px;font-weight:800;color:var(--champ)}
+.find p{font-size:13.5px;color:#C7D0E4;margin-top:4px}
+.find p b{color:#fff}
+table{width:100%;border-collapse:collapse;font-size:14px}
+.tblwrap{overflow:auto;max-height:480px}
+.tblwrap thead th{position:sticky;top:0;background:var(--panel);z-index:1}
+th,td{padding:9px 10px;text-align:left;border-bottom:1px solid #22325E}
+th{color:var(--mut);font-size:12px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;user-select:none;white-space:nowrap}
+th:hover{color:#fff}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.badge{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;margin-right:4px}
+.badge.p{background:#3B2A10;color:#F5C97B;border:1px solid #8A6A2F}
+.badge.o{background:#3B1030;color:#F58AC4;border:1px solid #8A2F6A}
+.badge.u{background:#0B2E2A;color:#6FD9C8;border:1px solid #2F7A6E}
+.tbltools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.tbltools input{background:#0A1430;color:var(--plat);border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:14px;min-width:240px}
+.tbltools .count{color:var(--mut);font-size:13px}
+.scroll-hint{display:none;color:var(--mut);font-size:12px;margin-bottom:6px}
+.pager{display:flex;gap:10px;align-items:center;margin-top:14px;font-size:14px}
+.pager button{background:var(--panel2);color:var(--plat);border:1px solid var(--line);border-radius:8px;padding:7px 14px;cursor:pointer}
+.pager button:disabled{opacity:.4;cursor:default}
+footer{margin-top:26px;border-top:1px solid var(--line);padding-top:18px;color:var(--mut);font-size:13px}
+footer b{color:var(--plat)}
+#js-error{display:none;background:#3B1030;color:#F8B4D8;border:1px solid #8A2F6A;border-radius:8px;padding:10px 14px;margin:12px 0;font-size:13px}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}.findings{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:520px){.kpis{grid-template-columns:1fr}.findings{grid-template-columns:1fr}.tbltools input{min-width:0;flex:1}.scroll-hint{display:block}th{font-size:10.5px;padding:7px 6px}td{padding:7px 6px;font-size:13px}}
+</style>
+</head>
+<body>
+<div class="topbar"></div>
+<div class="wrap">
+<header>
+  <div class="eyebrow">POWER BI &nbsp;•&nbsp; DAX &nbsp;•&nbsp; DATA ANALYTICS</div>
+  <h1>REAL ESTATE <span>INTELLIGENCE</span></h1>
+  <p class="sub">A Deep Dive into Kuwait's Residential Rental Market — 71 areas, 6 governorates, one question: where does rent — and return — actually come from?</p>
+  <p class="author"><b>Hady Yousef</b> — Data Analyst &nbsp;•&nbsp; Power BI • DAX • Excel &nbsp;•&nbsp; DataCamp Certified</p>
+</header>
+<div id="js-error"></div>
+<section class="kpis" id="kpis">
+  <div class="kpi"><div class="lbl">Areas analysed</div><div class="val" id="k-areas">—</div><div class="note" id="k-areas-n">—</div></div>
+  <div class="kpi"><div class="lbl">Median rent 60 sqm / mo</div><div class="val" id="k-median">—</div><div class="note" id="k-median-n">—</div></div>
+  <div class="kpi"><div class="lbl">Median published yield</div><div class="val" id="k-yield">—</div><div class="note" id="k-yield-n">—</div></div>
+  <div class="kpi"><div class="lbl">Median private land</div><div class="val" id="k-land">—</div><div class="note" id="k-land-n">—</div></div>
+  <div class="kpi"><div class="lbl">Deals Q2 2025</div><div class="val" id="k-deals">—</div><div class="note" id="k-deals-n">—</div></div>
+</section>
+<div class="controls">
+  <span class="cap">Governorate</span>
+  <div class="grp" id="gov-btns">
+    <button class="chip active" data-gov="all">All governorates</button>
+    <button class="chip" data-gov="capital">Capital</button>
+    <button class="chip" data-gov="hawalli">Hawalli</button>
+    <button class="chip" data-gov="farwaniya">Farwaniya</button>
+    <button class="chip" data-gov="ahmadi">Ahmadi</button>
+    <button class="chip" data-gov="jahra">Jahra</button>
+    <button class="chip" data-gov="mubarak">Mubarak Al-Kabeer</button>
+  </div>
+  <span class="cap" style="margin-left:14px">Compare by</span>
+  <div class="grp" id="metric-btns">
+    <button class="chip mactive" data-metric="rent">Median rent</button>
+    <button class="chip" data-metric="yield">Median yield</button>
+    <button class="chip" data-metric="land">Private land / m²</button>
+  </div>
+</div>
+<div class="grid">
+  <div class="card">
+    <h2>Governorate comparison</h2>
+    <p class="hint" id="cmp-hint">Area medians by governorate — switch the metric above. Your selected governorate is highlighted.</p>
+    <canvas id="cmp-chart" height="300"></canvas>
+    <div id="cmp-fallback"></div>
+  </div>
+  <div class="card">
+    <h2>Rent distribution</h2>
+    <p class="hint" id="dist-hint">Areas per rent band — updates with the governorate filter.</p>
+    <canvas id="dist-chart" height="300"></canvas>
+    <div id="dist-fallback"></div>
+  </div>
+</div>
+<div class="grid" style="margin-top:16px">
+  <div class="card top10">
+    <h2>Top 10 most expensive areas</h2>
+    <p class="hint" id="top10-hint">Ranked by 60 sqm monthly rent, Q2 2025.</p>
+    <div id="top10"></div>
+  </div>
+  <div class="card">
+    <h2 id="yield-title">Why the south wins on yield</h2>
+    <p class="hint" id="yield-hint">Median rent vs median yield — the price gap is not the return gap.</p>
+    <div id="yield-compare"></div>
+  </div>
+</div>
+<section class="findings">
+  <div class="find"><div class="big">1.4×</div><p><b>Shaab, Hawalli — KD 333/month</b> vs Mahboula, Ahmadi — KD 233/month (Q2 2025). Same country, same market file, a tight 60 sqm spread.</p></div>
+  <div class="find"><div class="big">+27%</div><p><b>Capital median rent KD 325</b> sits 27% above Ahmadi (KD 255) — the dearest governorate to rent in.</p></div>
+  <div class="find"><div class="big">6.96% vs 6.60%</div><p><b>Ahmadi's median published yield (6.96%)</b> beats Capital's (6.60%) — price, not rent, drives return.</p></div>
+  <div class="find"><div class="big">7.06%</div><p><b>Best yield: Mahboula, Ahmadi</b> on the cheapest rent in the file (KD 233) — the best return is not the highest rent.</p></div>
+</section>
+<div class="card">
+  <h2>All areas — search &amp; sort</h2>
+  <p class="hint">Click any column header to sort. Flags: Premium (60 sqm rent at/above p90, ≥ KD 325), Outlier (above KD 397), Undervalued (rent/m² &gt;20% below its governorate median).</p>
+  <div class="tbltools">
+    <input id="search" type="text" placeholder="Search an area… e.g. Shaab">
+    <span class="count" id="tbl-count"></span>
+  </div>
+  <div class="scroll-hint">Scroll sideways &rarr; to see all columns</div>
+  <div class="tblwrap">
+  <table>
+    <thead><tr>
+      <th data-sort="name">Area</th><th data-sort="gov">Governorate</th>
+      <th data-sort="rent" class="num">Rent 60 sqm / mo</th><th data-sort="yield" class="num">Yield</th>
+      <th data-sort="land" class="num">Priv land / m²</th><th>Flags</th>
+    </tr></thead>
+    <tbody id="tbody"></tbody>
+  </table>
+  </div>
+  <div class="pager">
+    <button id="prev">← Prev</button><span id="pageinfo"></span><button id="next">Next →</button>
+  </div>
+</div>
+<footer>
+  <p><b>Sources:</b> KFH Local Real Estate Report Q2 2025 — land prices/m² by area, annual returns (Table 14), rental values (Tables 29–30), trading values (Table 1). Markaz H2 2025 Review — 60 sqm rents and cap rates to Q3 2025. Governorate benchmarks to Q2 2026 via Al-Rai / Mr Aqar and Alqyas.</p>
+  <p style="margin-top:6px"><b>Limitations — stated, not hidden:</b> area-level cross-section of published averages, not transactions; no bedrooms, bathrooms or surveyed floor area per listing; 60 sqm rent covers 20 areas in Q2 2025 and 8 in Q3 2025; no area latitude/longitude, so in the .pbix the map uses approximate governorate positions (this page has no map); Ahmadi and Jahra private land is a mean of KFH sample rows (no general average published). Outlier line: rent &gt; Q3 + 1.5×IQR (KD 397). Premium line: rent at/above p90 (KD 325) — 6 areas, 30% of rented areas (five tie at KD 325). The implied gross yield is a derived figure (annual rent ÷ (60 × governorate own-to-flat price/m²)), not a surveyed yield.</p>
+  <p style="margin-top:6px">Built with <b>Power BI • DAX</b> — the .pbix is a 17-page report (57 DAX measures) on the same 71-area file, same medians, same rules: a governorate slicer with cross-filter, a metric-switcher pattern (SWITCH measure, not field parameters) and 9 bookmarks — 6 jump to governorate pages, plus Executive, Premium and Opportunity. There is no drill-through page; interaction is slicer + cross-filter + bookmarks. All figures on this page are computed live in your browser from the area file.</p>
+</footer>
+</div>
+<script>
+window.addEventListener('error', function(e){
+  var el = document.getElementById('js-error');
+  el.style.display = 'block';
+  el.textContent = 'A script error was caught on this page: ' + e.message;
+});
+var DATA = [["Shuwaikh Residential","capital",null,null,2583,false,false,false],["Abdullah Al Salem","capital",null,null,2125,false,false,false],["Rawda","capital",null,null,1305,false,false,false],["Mansouriya","capital",null,null,1249,false,false,false],["Qurtuba","capital",null,null,1077,false,false,false],["Gernata","capital",null,null,751,false,false,false],["Dasma","capital",null,null,1077,false,false,false],["Bneid Al-Qar","capital",320,6.605,null,false,false,false],["Eastern Al-Muqawa'a","capital",325,6.600,null,true,false,false],["Dasman","capital",325,6.550,null,true,false,false],["Sharq","capital",325,null,null,true,false,false],["Qibla","capital",325,null,null,true,false,false],["Adailiya","capital",null,null,null,false,false,false],["Faihaa","capital",null,null,null,false,false,false],["Yarmouk","capital",null,null,null,false,false,false],["Kaifan","capital",null,null,null,false,false,false],["Qadsiya","capital",null,null,null,false,false,false],["Da'iya","capital",null,null,null,false,false,false],["Surra","capital",null,null,null,false,false,false],["Sulaibikhat","capital",null,null,null,false,false,false],["Shaab","hawalli",333,6.540,1408,true,false,false],["Jabriya","hawalli",325,null,915,true,false,false],["Rumaithiya","hawalli",null,null,946,false,false,false],["Salwa","hawalli",null,null,871,false,false,false],["Al-Salam","hawalli",null,null,1197,false,false,false],["Mishref","hawalli",null,null,1013,false,false,false],["Mubarak Al-Abdullah","hawalli",null,null,1279,false,false,false],["Al-Beda'","hawalli",null,null,1788,false,false,false],["Hawalli","hawalli",285,6.665,null,false,false,false],["Salmiya","hawalli",315,6.490,null,false,false,false],["Sideeq","hawalli",null,null,null,false,false,false],["Salam","hawalli",null,null,null,false,false,false],["Hiteen","hawalli",null,null,null,false,false,false],["Shuhadaa","hawalli",null,null,null,false,false,false],["Zahra","hawalli",null,null,null,false,false,false],["Bayan","hawalli",null,null,null,false,false,false],["Al Andalus","farwaniya",null,null,613,false,false,false],["Al Rabiyah","farwaniya",null,null,651,false,false,false],["Ishbiliyah","farwaniya",null,null,993,false,false,false],["Farwaniya","farwaniya",283,6.865,703,false,false,false],["Khaitan","farwaniya",283,6.890,711,false,false,false],["Jleeb Al-Shuyoukh","farwaniya",280,null,535,false,false,false],["Ardiya","farwaniya",null,null,759,false,false,false],["Reggae","farwaniya",null,null,null,false,false,false],["Omariya","farwaniya",null,null,null,false,false,false],["Rehab","farwaniya",null,null,null,false,false,false],["Al Masayel","mubarak",null,null,993,false,false,false],["Sabah Al-Salem","mubarak",310,6.705,803,false,false,false],["Abu Fatira Residential","mubarak",null,null,891,false,false,false],["Funaitees","mubarak",null,null,938,false,false,false],["Adan","mubarak",null,null,795,false,false,false],["Qurain","mubarak",null,null,null,false,false,false],["Hadiya","ahmadi",null,null,557,false,false,false],["Egaila","ahmadi",null,null,866,false,false,false],["Fahad Al-Ahmad","ahmadi",null,null,703,false,false,false],["Southern Coastline C","ahmadi",null,null,934,false,false,false],["Khiran Residential City","ahmadi",null,null,313,false,false,false],["Sabah Al-Ahmad Marine Area A1","ahmadi",null,null,248,false,false,false],["Sabah Al-Ahmad Marine Area A3","ahmadi",null,null,628,false,false,false],["Mangaf","ahmadi",260,null,833,false,false,false],["Fintas","ahmadi",255,7.000,null,false,false,false],["Abu Halifa","ahmadi",255,6.915,null,false,false,false],["Mahboula","ahmadi",233,7.060,null,false,false,false],["Fahaheel","ahmadi",268,6.890,null,false,false,false],["Al Qasr","jahra",null,null,503,false,false,false],["Jahra","jahra",285,6.765,583,false,false,false],["Al Naeem","jahra",null,null,506,false,false,false],["Al-Naseem","jahra",null,null,594,false,false,false],["Al Waha","jahra",null,null,642,false,false,false],["Saad Al-Abdullah","jahra",null,null,613,false,false,false],["Qairawan","jahra",null,null,631,false,false,false]];
+var GOV_Q3 = {"capital":[324,2],"hawalli":[325,3],"farwaniya":[285,2],"ahmadi":[240,1],"jahra":[null,0],"mubarak":[null,0]};
+var GOV_NAMES = {capital:'Capital', hawalli:'Hawalli', farwaniya:'Farwaniya', ahmadi:'Ahmadi', jahra:'Jahra', mubarak:'Mubarak Al-Kabeer'};
+var GOV_COLORS = {capital:'#2E6BFF', hawalli:'#14B8A6', farwaniya:'#7C3AED', ahmadi:'#E8C97A', jahra:'#EC4899', mubarak:'#A855F7'};
+var state = {gov:'all', metric:'rent', search:'', sortKey:'rent', sortDir:-1, page:0};
+var PAGE_SIZE = 25;
+function hu(x, nd){ var p = Math.pow(10, nd||0); return Math.floor(x*p + 0.5 + 1e-9)/p; }
+function median(vals){ if(!vals.length) return null; var a = vals.slice().sort(function(x,y){return x-y;}); var m = a.length>>1; return a.length%2 ? a[m] : (a[m-1]+a[m])/2; }
+function fmt(n){ return n==null ? '—' : Math.round(n).toLocaleString('en-US'); }
+function filtered(){ return DATA.filter(function(r){ return state.gov==='all' || r[1]===state.gov; }); }
+function updateKPIs(){
+  var rows = filtered();
+  var rents = rows.map(function(r){return r[2];}).filter(function(v){return v!=null;});
+  var yields = rows.map(function(r){return r[3];}).filter(function(v){return v!=null;});
+  var lands = rows.map(function(r){return r[4];}).filter(function(v){return v!=null;});
+  var govCounts = {capital:20, hawalli:16, farwaniya:10, ahmadi:12, jahra:7, mubarak:6};
+  document.getElementById('k-areas').textContent = rows.length.toLocaleString('en-US');
+  document.getElementById('k-areas-n').innerHTML =
+    (state.gov==='all' ? 'Cap 20 • Haw 16 • Far 10<br>Ahm 12 • Jah 7 • Mub 6' : GOV_NAMES[state.gov] + ' only — ' + govCounts[state.gov] + ' areas');
+  document.getElementById('k-median').textContent = 'KD ' + fmt(hu(median(rents),0));
+  var q3 = state.gov==='all' ? null : GOV_Q3[state.gov];
+  var q3txt = (state.gov==='all') ? 'Q3 2025 median: KD 308 (n=8)'
+    : (q3[0]==null ? 'Q3 2025: no area with rent in ' + GOV_NAMES[state.gov]
+    : 'Q3 2025 median: KD ' + fmt(q3[0]) + ' (n=' + q3[1] + ')');
+  document.getElementById('k-median-n').textContent = 'Q2 2025 • n=' + rents.length + (rents.length === 1 ? ' area with rent • ' : ' areas with rent • ') + q3txt;
+  var ym = median(yields);
+  document.getElementById('k-yield').textContent = ym==null ? '—' : hu(ym,2).toFixed(2) + '%';
+  document.getElementById('k-yield-n').textContent = 'KFH Table 14 • n=' + yields.length + (yields.length === 1 ? ' area with a published yield' : ' areas with a published yield');
+  var lm = median(lands);
+  document.getElementById('k-land').textContent = lm==null ? '—' : 'KD ' + fmt(hu(lm,0)) + '/m²';
+  document.getElementById('k-land-n').textContent = 'Q2 2025 • n=' + lands.length + ' areas with private land';
+  document.getElementById('k-deals').textContent = '1,463';
+  document.getElementById('k-deals-n').textContent = 'KD 1,067.2m • Ministry of Justice via KFH • Kuwait total';
+}
+var cmpChart = null, distChart = null;
+function govMetric(gov, metric){
+  var rows = DATA.filter(function(r){return r[1]===gov;});
+  if(metric==='rent'){ var v = rows.map(function(r){return r[2];}).filter(function(x){return x!=null;}); return hu(median(v),0); }
+  if(metric==='yield'){ var v = rows.map(function(r){return r[3];}).filter(function(x){return x!=null;}); return hu(median(v),2); }
+  var v = rows.map(function(r){return r[4];}).filter(function(x){return x!=null;}); return hu(median(v),0);
+}
+function metricLabel(m){ return m==='rent' ? 'Median rent 60 sqm (KD / month)' : m==='yield' ? 'Median published yield (%)' : 'Median private land (KD / m²)'; }
+function metricFmt(m, v){ return m==='yield' ? v.toFixed(2)+'%' : 'KD ' + fmt(v); }
+function drawCharts(){
+  var govs = ['capital','hawalli','farwaniya','ahmadi','jahra','mubarak'];
+  var vals = govs.map(function(c){ return govMetric(c, state.metric); });
+  var labels = govs.map(function(c){ return GOV_NAMES[c]; });
+  var colors = govs.map(function(c){ return state.gov==='all' || state.gov===c ? GOV_COLORS[c] : '#2A3A66'; });
+  var bands = ['< 250','250–279','280–299','300–319','320+'];
+  var counts = [0,0,0,0,0];
+  filtered().forEach(function(r){
+    var v = r[2]; if(v==null) return;
+    counts[v<250?0 : v<280?1 : v<300?2 : v<320?3 : 4]++;
+  });
+  document.getElementById('dist-hint').textContent =
+    'Areas per rent band (60 sqm, KD/month) — ' + (state.gov==='all' ? 'all 6 governorates' : GOV_NAMES[state.gov]) +
+    ' (' + counts.reduce(function(a,b){return a+b;},0) + ' with rent).';
+  if (typeof Chart === 'undefined'){
+    document.getElementById('cmp-chart').style.display='none';
+    document.getElementById('dist-chart').style.display='none';
+    document.getElementById('cmp-fallback').innerHTML =
+      '<p class="fallback-note">Charts library (Chart.js CDN) could not load — values below are the same live figures, drawn without it.</p>' +
+      vals.map(function(v,i){
+        var max = Math.max.apply(null, vals.filter(function(x){return x!=null;}));
+        return '<div class="cssbar"><div class="row"><span>'+labels[i]+'</span><b>'+metricFmt(state.metric, v)+'</b></div>' +
+          '<div class="track"><div class="fill" style="width:'+Math.round(v/max*100)+'%;background:'+colors[i]+'"></div></div></div>';
+      }).join('');
+    var dmax = Math.max.apply(null, counts);
+    document.getElementById('dist-fallback').innerHTML = '<p class="fallback-note">Charts library (Chart.js CDN) could not load — values below are the same live figures, drawn without it.</p>' + counts.map(function(c,i){
+      return '<div class="cssbar"><div class="row"><span>'+bands[i]+'</span><b>'+c+'</b></div>' +
+        '<div class="track"><div class="fill" style="width:'+(dmax?Math.round(c/dmax*100):0)+'%;background:'+['#2E6BFF','#14B8A6','#A855F7','#7C3AED','#EC4899','#E8C97A'][i]+'"></div></div></div>';
+    }).join('');
+    return;
+  }
+  document.getElementById('cmp-chart').style.display='';
+  document.getElementById('dist-chart').style.display='';
+  document.getElementById('cmp-fallback').innerHTML='';
+  document.getElementById('dist-fallback').innerHTML='';
+  var valuePlugin = {id:'vals', afterDatasetsDraw:function(ch){
+    var ctx = ch.ctx; ctx.save(); ctx.font='bold 12px sans-serif'; ctx.fillStyle='#E5E7EB'; ctx.textAlign='center';
+    ch.data.datasets[0].data.forEach(function(v,i){
+      var m = ch.getDatasetMeta(0).data[i];
+      ctx.fillText(state.metric==='yield' ? v.toFixed(2)+'%' : fmt(v), m.x, m.y-6);
+    }); ctx.restore();
+  }};
+  Chart.defaults.color = '#94A3B8'; Chart.defaults.font.family = 'inherit';
+  if(cmpChart) cmpChart.destroy();
+  var cmpMax = Math.max.apply(null, vals.filter(function(x){return x!=null;}));
+  var cmpHead = state.metric==='yield' ? 0.25 : Math.max(1, cmpMax*0.08);
+  cmpChart = new Chart(document.getElementById('cmp-chart'), {type:'bar',
+    data:{labels:labels, datasets:[{data:vals, backgroundColor:colors, borderRadius:6}]},
+    options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:function(c){ return metricLabel(state.metric)+': '+metricFmt(state.metric, c.parsed.y); }}}},
+      scales:{y:{suggestedMax: cmpMax + cmpHead, grid:{color:'#1B2A52'}, ticks:{callback:function(v){ return state.metric==='yield' ? v+'%' : 'KD '+fmt(v); }}},
+              x:{grid:{display:false}}}},
+    plugins:[valuePlugin]});
+  if(distChart) distChart.destroy();
+  var distMax = Math.max.apply(null, counts);
+  distChart = new Chart(document.getElementById('dist-chart'), {type:'bar',
+    data:{labels:bands, datasets:[{data:counts, backgroundColor:['#2E6BFF','#14B8A6','#A855F7','#7C3AED','#EC4899','#E8C97A'], borderRadius:6}]},
+    options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:function(c){ return c.parsed.y === 1 ? '1 area' : c.parsed.y + ' areas'; }}}},
+      scales:{y:{suggestedMax: distMax + 1, grid:{color:'#1B2A52'}, ticks:{precision:0}}, x:{grid:{display:false}}}},
+    plugins:[{id:'vals2', afterDatasetsDraw:function(ch){
+      var ctx = ch.ctx; ctx.save(); ctx.font='bold 12px sans-serif'; ctx.fillStyle='#E5E7EB'; ctx.textAlign='center';
+      ch.data.datasets[0].data.forEach(function(v,i){ var m = ch.getDatasetMeta(0).data[i]; ctx.fillText(v, m.x, m.y-6); }); ctx.restore();
+    }}]});
+}
+function renderTop10(){
+  var rows = filtered().filter(function(r){return r[2]!=null;}).sort(function(a,b){return b[2]-a[2];}).slice(0,10);
+  var max = rows.length ? rows[0][2] : 1;
+  document.getElementById('top10-hint').textContent = 'Ranked by 60 sqm monthly rent, Q2 2025 — ' + (state.gov==='all' ? 'all 6 governorates' : GOV_NAMES[state.gov]) + '.';
+  document.getElementById('top10').innerHTML = rows.map(function(r,i){    return '<div class="row"><span>'+(i+1)+'. '+r[0]+' — '+GOV_NAMES[r[1]]+'</span><b>KD '+fmt(r[2])+'</b></div>' +
+      '<div class="track"><div class="fill'+(i%2?' alt':'')+'" style="width:'+Math.round(r[2]/max*100)+'%"></div></div>';  }).join('') || '<p style="color:var(--mut)">No areas with rent in this selection.</p>';}function renderYieldCompare(){
+  }
+  function renderYieldCompare(){
+    var govs = ['capital','hawalli','farwaniya','ahmadi','jahra','mubarak'];
+  var html = '';
+  if (state.gov !== 'all') {
+    var c = state.gov;
+    var rent = govMetric(c,'rent'), y = govMetric(c,'yield');
+    document.getElementById('yield-title').textContent = GOV_NAMES[c] + ' — rent vs yield';
+    document.getElementById('yield-hint').textContent = 'Median rent vs median yield — filtered to ' + GOV_NAMES[c] + '.';
+    html = '<div class="cssbar"><div class="row"><span>'+GOV_NAMES[c]+' — rent KD '+fmt(rent)+'</span><b>'+y.toFixed(2)+'% yield</b></div>' +
+      '<div class="track"><div class="fill" style="width:'+Math.round(y/7.0*100)+'%;background:'+GOV_COLORS[c]+'"></div></div></div>';    html += '<p style="font-size:13px;color:var(--mut);margin-top:10px">'+GOV_NAMES[c]+': median rent KD '+fmt(rent)+' vs Kuwait KD 298; median yield '+y.toFixed(2)+'% vs Kuwait 6.71% — rent '+(rent>298?'above':rent<298?'below':'at')+' the Kuwait median, yield '+(y>6.71?'above':y<6.71?'below':'at')+' the Kuwait median.</p>';
+      html += '<p style="font-size:13px;color:var(--mut);margin-top:10px">'+GOV_NAMES[c]+': median rent KD '+fmt(rent)+' vs Kuwait KD 298; median yield '+y.toFixed(2)+'% vs Kuwait 6.71% — rent '+(rent>298?'above':rent<298?'below':'at')+' the Kuwait median, yield '+(y>6.71?'above':y<6.71?'below':'at')+' the Kuwait median.</p>';
+  } else {
+    document.getElementById('yield-title').textContent = 'Why the south wins on yield';
+    document.getElementById('yield-hint').textContent = 'Median rent vs median yield — the price gap is not the return gap.';
+    html = govs.map(function(c){
+      var rent = govMetric(c,'rent'), y = govMetric(c,'yield');
+      return '<div class="cssbar"><div class="row"><span>'+GOV_NAMES[c]+' — rent KD '+fmt(rent)+'</span><b>'+y.toFixed(2)+'% yield</b></div>' +
+        '<div class="track"><div class="fill" style="width:'+Math.round(y/7.0*100)+'%;background:'+GOV_COLORS[c]+'"></div></div></div>';    }).join('');
+  }).join('');
+    html += '<p style="font-size:13px;color:var(--mut);margin-top:10px">Capital charges the most (KD 325). Ahmadi charges the least (KD 255) and returns the most (6.96%) — price, not rent, drives return.</p>';
+  }
+  document.getElementById('yield-compare').innerHTML = html;
+}
+function tableRows(){
+  var q = state.search.trim().toLowerCase();
+  var rows = filtered().filter(function(r){ return !q || r[0].toLowerCase().indexOf(q) !== -1; });
+  var key = {name:0, gov:1, rent:2, yield:3, land:4}[state.sortKey];
+  rows.sort(function(a,b){
+    var x=a[key], y=b[key];
+    if(x==null) return 1; if(y==null) return -1;
+    var c = (typeof x==='string') ? x.localeCompare(y) : x-y;
+    return c * state.sortDir;
+  });
+  return rows;
+}
+function renderTable(){
+  var rows = tableRows();
+  var pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  if(state.page >= pages) state.page = pages-1;
+  var slice = rows.slice(state.page*PAGE_SIZE, (state.page+1)*PAGE_SIZE);
+  document.getElementById('tbody').innerHTML = slice.map(function(r){
+    var flags = '';
+    if(r[5]) flags += '<span class="badge p">Premium</span>';
+    if(r[6]) flags += '<span class="badge o">Outlier</span>';
+    if(r[7]) flags += '<span class="badge u">Undervalued</span>';
+    return '<tr><td>'+r[0]+'</td><td>'+GOV_NAMES[r[1]]+'</td>' +
+      '<td class="num">'+(r[2]==null?'—':'KD '+fmt(r[2]))+'</td>' +
+      '<td class="num">'+(r[3]==null?'—':hu(r[3],2).toFixed(2)+'%')+'</td>' +
+      '<td class="num">'+(r[4]==null?'—':'KD '+fmt(r[4]))+'</td>' +
+      '<td>'+(flags||'<span style="color:var(--mut)">—</span>')+'</td></tr>';
+  }).join('') || '<tr><td colspan="6" style="color:var(--mut)">No areas match.</td></tr>';
+  document.getElementById('tbl-count').textContent = rows.length === 1 ? '1 area shown' : rows.length.toLocaleString('en-US') + ' areas shown';
+  document.getElementById('pageinfo').textContent = 'Page ' + (state.page+1) + ' of ' + pages;
+  document.getElementById('prev').disabled = state.page===0;
+  document.getElementById('next').disabled = state.page>=pages-1;
+}
+function renderAll(){ updateKPIs(); drawCharts(); renderTop10(); renderYieldCompare(); renderTable(); }
+document.getElementById('gov-btns').addEventListener('click', function(e){
+  var b = e.target.closest('button[data-gov]'); if(!b) return;
+  state.gov = b.getAttribute('data-gov'); state.page = 0;
+  document.querySelectorAll('#gov-btns .chip').forEach(function(x){ x.classList.toggle('active', x===b); });
+  renderAll();
+});
+document.getElementById('metric-btns').addEventListener('click', function(e){
+  var b = e.target.closest('button[data-metric]'); if(!b) return;
+  state.metric = b.getAttribute('data-metric');
+  document.querySelectorAll('#metric-btns .chip').forEach(function(x){ x.classList.toggle('mactive', x===b); });
+  drawCharts();
+});
+document.getElementById('search').addEventListener('input', function(e){ state.search = e.target.value; state.page = 0; renderTable(); });
+document.querySelectorAll('th[data-sort]').forEach(function(th){
+  th.addEventListener('click', function(){
+    var k = th.getAttribute('data-sort');
+    if(state.sortKey===k) state.sortDir *= -1; else { state.sortKey=k; state.sortDir = (k==='name'||k==='gov')?1:-1; }
+    renderTable();
+  });
+});
+document.getElementById('prev').addEventListener('click', function(){ if(state.page>0){ state.page--; renderTable(); } });
+document.getElementById('next').addEventListener('click', function(){ state.page++; renderTable(); });
+var m = (location.search||'').match(/gov=(capital|hawalli|farwaniya|ahmadi|jahra|mubarak)/);
+if(m){
+  state.gov = m[1];
+  document.querySelectorAll('#gov-btns .chip').forEach(function(x){ x.classList.toggle('active', x.getAttribute('data-gov')===m[1]); });
+}
+var mm = (location.search||'').match(/metric=(rent|yield|land)/);
+if(mm){
+  state.metric = mm[1];
+  document.querySelectorAll('#metric-btns .chip').forEach(function(x){ x.classList.toggle('mactive', x.getAttribute('data-metric')===mm[1]); });
+}
+var qq = (location.search||'').match(/[?&]q=([^&]+)/);
+if(qq){ state.search = decodeURIComponent(qq[1]); document.getElementById('search').value = state.search; }
+renderAll();
+</script>
+</body>
+</html>
